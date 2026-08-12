@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SuperGPS - Navegação Indoor e Roteiro de Compras Otimizado</title>
+  <meta name="description" content="Assistente especialista em logística indoor e otimização de rotas para compras em supermercados. Economize tempo, evite backtracking e preserve seus alimentos.">
+  
+  <!-- CSS Stylesheet -->
+  <link rel="stylesheet" href="css/styles.css">
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+
+  <div class="app-container">
+    
+    <!-- Cabeçalho Principal -->
+    <header class="app-header">
+      <div class="logo-group">
+        <div class="logo-icon">
+          <i data-lucide="navigation"></i>
+        </div>
+        <div class="logo-text">
+          <h1>Super<span>GPS</span></h1>
+        </div>
+        <span class="badge-tag">Logística Indoor v1.0</span>
+      </div>
+
+      <div class="header-controls">
+        <label for="layout-select" style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">Layout da Loja:</label>
+        <select id="layout-select" class="select-custom">
+          <option value="default">Supermercado Padrão (5 Corredores + Perímetro)</option>
+          <option value="hypermarket">Hipermercado Grande Porte</option>
+        </select>
+      </div>
+    </header>
+
+    <!-- Grid Principal (2 Colunas no Desktop) -->
+    <main class="main-grid">
+
+      <!-- COLUNA DA ESQUERDA: ENTRADA E GERENCIAMENTO DA LISTA -->
+      <section class="input-section glass-panel">
+        
+        <h2 class="section-title">
+          <i data-lucide="shopping-bag"></i> Lista de Compras
+        </h2>
+
+        <!-- Listas Pré-definidas Rápidas -->
+        <div class="presets-container">
+          <span class="presets-label">Listas de Exemplo Rápido:</span>
+          <div class="preset-buttons-grid">
+            <button class="preset-btn" data-preset="churrasco">🔥 Churrasco</button>
+            <button class="preset-btn" data-preset="compras_mes">🛒 Compras do Mês</button>
+            <button class="preset-btn" data-preset="limpeza_casa">🧹 Limpeza Casa</button>
+            <button class="preset-btn" data-preset="cafe_lanche">☕ Café & Lanches</button>
+          </div>
+        </div>
+
+        <!-- Adição de Item Único com Voz -->
+        <div class="add-item-row">
+          <input type="text" id="single-item-input" class="input-text" placeholder="Digite um produto (ex: Picanha)...">
+          <button id="voice-search-btn" class="btn-icon-only" title="Adicionar por voz">
+            <i data-lucide="mic"></i>
+          </button>
+          <button id="add-single-item-btn" class="btn-primary">
+            <i data-lucide="plus"></i> Adicionar
+          </button>
+        </div>
+
+        <!-- Entrada em Lote / Colar Texto -->
+        <div>
+          <label for="raw-list-input" style="font-size: 0.8rem; color: var(--text-dim); font-weight: 600; display: block; margin-bottom: 6px;">Ou cole sua lista completa de uma vez:</label>
+          <textarea id="raw-list-input" class="textarea-custom" placeholder="Cole sua lista aqui (um item por linha ou separado por vírgulas)..."></textarea>
+        </div>
+
+        <!-- Badges com os Itens Atuais -->
+        <div class="items-list-wrapper">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <span style="font-size: 0.8rem; font-weight: 700; color: var(--text-muted);">ITENS IDENTIFICADOS NA LISTA:</span>
+            <button id="clear-list-btn" style="background: none; border: none; color: var(--color-danger); font-size: 0.8rem; cursor: pointer; font-weight: 600;">Limpar Lista</button>
+          </div>
+          <div id="items-badges-container" class="items-badges-container">
+            <!-- Badges renderizadas dinamicamente via JS -->
+          </div>
+        </div>
+
+        <button id="generate-route-btn" class="btn-primary" style="width: 100%; justify-content: center; padding: 14px;">
+          <i data-lucide="zap"></i> Recalcular Rota Otimizada
+        </button>
+
+      </section>
+
+      <!-- COLUNA DA DIREITA: MAPA 2D & ROTEIRO SEQUENCIAL -->
+      <section class="route-display-section" id="route-result-section">
+
+        <!-- Métricas Rápidas -->
+        <div class="metrics-row">
+          <div class="metric-card">
+            <div id="total-items-count" class="metric-value">0</div>
+            <div class="metric-label">Itens na Lista</div>
+          </div>
+          <div class="metric-card">
+            <div id="visited-sectors-count" class="metric-value">0</div>
+            <div class="metric-label">Setores Visitados</div>
+          </div>
+          <div class="metric-card">
+            <div id="estimated-time" class="metric-value">0 min</div>
+            <div class="metric-label">Tempo Estimado</div>
+          </div>
+          <div class="metric-card">
+            <div id="estimated-distance" class="metric-value">0m</div>
+            <div class="metric-label">Percurso Total</div>
+          </div>
+        </div>
+
+        <!-- Painel do Mapa 2D do Supermercado -->
+        <div class="glass-panel map-panel">
+          <h2 class="section-title">
+            <i data-lucide="map"></i> Planta Baixa & Traçado da Rota Sem Backtracking
+          </h2>
+
+          <div class="map-viewport" id="map-container">
+            <!-- Renderização do SVG via JS -->
+          </div>
+
+          <!-- Resumo Esquematico do Caminho -->
+          <div id="path-summary-box" class="path-summary-box">
+            <!-- Ex: Início ➔ Corredor 1 (Limpeza) ➔ Corredor 4 (Bebidas) ➔ Açougue ➔ Caixas -->
+          </div>
+        </div>
+
+        <!-- Passo a Passo Numérico Sequencial -->
+        <div class="glass-panel" style="margin-top: 24px;">
+          <h2 class="section-title">
+            <i data-lucide="list-ordered"></i> Roteiro Sequencial Passo a Passo
+          </h2>
+
+          <div id="steps-timeline-container" class="steps-timeline-container">
+            <!-- Cards de passos gerados via JS -->
+          </div>
+        </div>
+
+        <!-- Guia de Empacotamento do Carrinho -->
+        <div class="glass-panel cart-layers-section">
+          <h3 class="section-title" style="font-size: 1.1rem;">
+            <i data-lucide="box"></i> Guia de Organização do Carrinho
+          </h3>
+          <p style="font-size: 0.85rem; color: var(--text-muted);">Organize os produtos no carrinho conforme os pega para proteger itens delicados:</p>
+
+          <div class="layers-grid">
+            <div class="layer-box">
+              <h5>📦 Fundo do Carrinho</h5>
+              <div id="layer-bottom-items" class="layer-items-container"></div>
+            </div>
+            <div class="layer-box">
+              <h5>🍱 Camada Intermediária</h5>
+              <div id="layer-middle-items" class="layer-items-container"></div>
+            </div>
+            <div class="layer-box">
+              <h5>🍞 Topo & Congelados</h5>
+              <div id="layer-top-items" class="layer-items-container"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Barra de Ações Inferior -->
+        <div class="action-bar">
+          <button id="start-live-nav-btn" class="btn-primary" style="flex: 2; padding: 16px; font-size: 1.05rem; justify-content: center;">
+            <i data-lucide="navigation"></i> Iniciar Modo Navegação ao Vivo
+          </button>
+          <button id="export-whatsapp-btn" class="btn-secondary">
+            <i data-lucide="share-2"></i> WhatsApp
+          </button>
+          <button id="print-route-btn" class="btn-secondary">
+            <i data-lucide="printer"></i> Imprimir
+          </button>
+        </div>
+
+      </section>
+
+    </main>
+
+  </div>
+
+  <!-- MODAL FULLSCREEN DE NAVEGAÇÃO AO VIVO (GUIADO POR GPS) -->
+  <div id="live-nav-modal" class="live-nav-modal">
+    <div class="live-nav-header">
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <i data-lucide="compass" style="color: var(--color-primary); width: 28px; height: 28px;"></i>
+        <div>
+          <h3 style="font-family: var(--font-heading); font-size: 1.2rem;">Navegação Guiada SuperGPS</h3>
+          <span style="font-size: 0.8rem; color: var(--text-muted);">Tempo Decorrido: <strong id="live-nav-timer" style="color: var(--color-primary);">00:00</strong></span>
+        </div>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <button id="toggle-voice-btn" class="btn-secondary active" style="padding: 8px 14px; font-size: 0.85rem;">
+          <i data-lucide="volume-2"></i> <span class="voice-status">Voz Ativada</span>
+        </button>
+        <button id="close-live-nav-btn" class="btn-secondary" style="padding: 8px 14px; font-size: 0.85rem;">
+          <i data-lucide="x"></i> Sair do Modo GPS
+        </button>
+      </div>
+    </div>
+
+    <div class="live-nav-body">
+      <div class="live-map-side">
+        <!-- O mapa 2D é mantido sincronizado -->
+      </div>
+
+      <div class="live-controls-side">
+        <div class="live-step-card">
+          <h2 id="live-step-title">Passo 1: Corredor 1</h2>
+          <h3 id="live-step-subtitle">Higiene e Limpeza</h3>
+
+          <div id="live-step-tip" class="step-tip-box" style="display: none;">
+            <!-- Dica de eficiência operacional -->
+          </div>
+
+          <div style="margin-top: 16px;">
+            <label style="font-size: 0.8rem; font-weight: 700; color: var(--text-muted); display: block; margin-bottom: 10px;">PRODUTOS NESTE CORREDOR (CLIQUE PARA MARCAR):</label>
+            <div id="live-step-items-list" style="display: flex; flex-direction: column; gap: 10px; max-height: 280px; overflow-y: auto;">
+              <!-- Lista interativa de checkboxes -->
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="live-progress-bar">
+            <div id="live-progress-fill" class="live-progress-fill"></div>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-muted); margin-top: 6px;">
+            <span>Progresso da Lista</span>
+            <span id="live-progress-text">0% Concluído</span>
+          </div>
+
+          <div class="live-nav-footer">
+            <button id="live-prev-btn" class="live-nav-btn btn-secondary">
+              <i data-lucide="arrow-left"></i> Anterior
+            </button>
+            <button id="live-next-btn" class="live-nav-btn btn-primary">
+              Próximo <i data-lucide="arrow-right"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts JavaScript -->
+  <script src="js/layoutData.js"></script>
+  <script src="js/itemCatalog.js"></script>
+  <script src="js/routeSolver.js"></script>
+  <script src="js/mapRenderer.js"></script>
+  <script src="js/liveNavigation.js"></script>
+  <script src="js/app.js"></script>
+
+  <script>
+    // Inicialização dos ícones Lucide
+    lucide.createIcons();
+  </script>
+</body>
+</html>
